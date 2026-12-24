@@ -4,6 +4,15 @@ All notable changes to PREPARE are documented in this file. Dates are in YYYY-MM
 
 ## [Unreleased]
 
+### Changed
+
+- `diversity_analysis`, `interactive_plot --plot-type diversity` and `sourmash scripts prepare_diversity`
+  refuse a parsed containment table (one with a `max_containment` column) and exit 2. Containment is the
+  fraction of a genome's k-mers found in a sample, not a relative abundance. The PCA, t-SNE and heatmap
+  plots still accept the table.
+- `sourmash scripts prepare_diversity` reads its tables as `diversity_analysis` does: `.txt` and `.tsv`
+  files as tab-separated, and non-numeric columns of the abundance table left out.
+
 ### Fixed
 
 - `diversity_analysis`, `interactive_plot` and `taxonomic_summary` no longer read the `max_containment`

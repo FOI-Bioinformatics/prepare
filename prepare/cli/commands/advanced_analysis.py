@@ -87,6 +87,7 @@ class DiversityAnalysisCommand(BaseCommand):
             calculate_beta_diversity,
             check_metadata_covers_samples,
             perform_permanova,
+            refuse_containment_for_diversity,
         )
 
         try:
@@ -94,6 +95,7 @@ class DiversityAnalysisCommand(BaseCommand):
 
             # Load data
             logger.info("Loading abundance data...")
+            refuse_containment_for_diversity(args.abundance_file)
             abundance_df = read_matrix(args.abundance_file)
 
             metadata_df = None
@@ -176,7 +178,7 @@ class InteractivePlotCommand(BaseCommand):
         require("plotly", "interactive", "An interactive plot")
         if args.plot_type in ("pca", "tsne", "heatmap"):
             require("sklearn" if args.plot_type != "heatmap" else "scipy", "analysis", f"A {args.plot_type} plot")
-        from prepare.processing.diversity import calculate_alpha_diversity
+        from prepare.processing.diversity import calculate_alpha_diversity, refuse_containment_for_diversity
         from prepare.visualization.interactive import (
             create_diversity_comparison_plot,
             create_interactive_heatmap,
@@ -219,6 +221,7 @@ class InteractivePlotCommand(BaseCommand):
                 )
 
             elif args.plot_type == "diversity":
+                refuse_containment_for_diversity(args.data_file)
                 if not args.color_by:
                     raise PrepareError("--color-by required for diversity plots")
 

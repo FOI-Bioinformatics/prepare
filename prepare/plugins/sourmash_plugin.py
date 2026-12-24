@@ -215,12 +215,14 @@ class PrepareDiversityPlugin(CommandLinePlugin):
         import pandas as pd
         from pathlib import Path
 
+        from prepare.data.defaults import read_matrix, read_table
         from prepare.data.file_io import open_atomic, write_csv
         from prepare.processing.diversity import (
             calculate_alpha_diversity,
             calculate_beta_diversity,
             check_metadata_covers_samples,
             perform_permanova,
+            refuse_containment_for_diversity,
         )
 
         if args.permanova_formula and not args.metadata_file:
@@ -228,11 +230,12 @@ class PrepareDiversityPlugin(CommandLinePlugin):
             logger.error("--permanova-formula needs --metadata-file")
             sys.exit(2)
         try:
-            abundance_df = pd.read_csv(args.abundance_file, index_col=0)
+            refuse_containment_for_diversity(args.abundance_file)
+            abundance_df = read_matrix(args.abundance_file)
 
             metadata_df = None
             if args.metadata_file:
-                metadata_df = pd.read_csv(args.metadata_file, index_col=0)
+                metadata_df = read_table(args.metadata_file)
                 if args.permanova_formula:
                     # Every sample needs a metadata row; check before any output is written.
                     check_metadata_covers_samples(abundance_df.index, metadata_df)

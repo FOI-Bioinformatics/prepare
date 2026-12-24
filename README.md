@@ -197,6 +197,9 @@ prepare taxonomic_summary --abundance-file parsed_containment.txt --taxonomy-fil
   --levels phylum class order family genus --output-dir taxonomic_summaries
 ```
 
+`diversity_analysis` and the diversity plot of `interactive_plot` refuse a parsed containment table, since
+containment is not an abundance. The `pca`, `tsne` and `heatmap` plots accept it as a table of values.
+
 **Environment** ([docs/project_state.md](docs/project_state.md)):
 
 ```bash

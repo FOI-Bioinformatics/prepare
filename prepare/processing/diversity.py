@@ -8,10 +8,12 @@ essential for microbiome and metagenomic analysis.
 import logging
 import numpy as np
 import pandas as pd
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from prepare.core.exceptions import ProcessingError, ValidationError
 from prepare.core.optional import require
+from prepare.data.defaults import is_containment_table
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +34,21 @@ def _matrix_and_names(abundance_matrix: Union[pd.DataFrame, np.ndarray]) -> Tupl
         shown = ", ".join(missing[:10]) + (f" and {len(missing) - 10} more" if len(missing) > 10 else "")
         raise ValidationError(f"The abundance matrix has empty cells for sample(s) {shown}; fill them with 0")
     return data, sample_names
+
+
+def refuse_containment_for_diversity(path: Union[str, Path]) -> None:
+    """Refuse a parsed containment table as the input of a diversity analysis.
+
+    Raises:
+        ValidationError: the table at ``path`` has a ``max_containment`` column.
+    """
+    if is_containment_table(path):
+        raise ValidationError(
+            f"{Path(path).name} is a parsed containment table (it has a max_containment column). Containment "
+            "is the fraction of a genome's k-mers found in a sample, not a relative abundance, so diversity "
+            "indices computed from it have no clear meaning. Supply a table of abundances, for example read "
+            "counts per genome."
+        )
 
 
 def calculate_alpha_diversity(
