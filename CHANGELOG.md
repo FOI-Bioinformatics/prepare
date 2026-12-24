@@ -18,6 +18,9 @@ All notable changes to PREPARE are documented in this file. Dates are in YYYY-MM
 - The `results_table` column and assembly statistic `genome_fraction_estimate` is renamed to
   `assembly_length_ratio`: total contig length divided by the reference length, which counts every contig
   and can exceed 1. The value is unchanged, and registries holding the old key are still read.
+- The assembly statistic in the registry is GC content in percent under `gc_percent` (two decimals), as
+  elsewhere, instead of a 0-1 fraction under `gc`. The `results_table` column `assembly_gc_percent` is
+  unchanged, and registries holding the old key are still read.
 
 ### Fixed
 

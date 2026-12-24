@@ -324,6 +324,23 @@ def test_profile_columns_read_an_old_registrys_sra_stats_summary(tmp_path):
     assert row["quality_source"] == "legacy"
 
 
+@pytest.mark.parametrize(
+    "gc_stats, expected",
+    [
+        ({"gc_percent": 42.5}, 42.5),
+        ({"gc_percent": 0.5}, 0.5),  # a small percent is not taken for a fraction
+        ({"gc": 0.425}, 42.5),  # the key written by 0.15.0 holds a 0-1 fraction
+    ],
+)
+def test_assembly_gc_percent_is_read_by_key_name(tmp_path, gc_stats, expected):
+    r = reg.load_registry(tmp_path / "prepare_registry.json")
+    reg.record_extraction(r, "SRR1", "GCF_A", [], 40, False, {})
+    stats = {"contigs": 1, "total_bp": 8, "n50": 8, "largest": 8, **gc_stats}
+    reg.record_assembly(r, "SRR1", "GCF_A", tmp_path / "asm", stats, "v1", {})
+
+    assert _by_pair(results_rows(r))[("SRR1", "GCF_A")]["assembly_gc_percent"] == expected
+
+
 def _reference_row(r, accession, genome_id, containment):
     """One row as the earlier implementation built it, every block converted afresh for each pair."""
     from prepare.data import registry_blocks as rb
@@ -337,7 +354,7 @@ def _reference_row(r, accession, genome_id, containment):
     mapped = reg.to_int_or_none(extraction.mapped_reads)
     profile, quality_source = rb.quality_summary(r, accession)
     excluded = bool(exclusion.excluded)
-    gc = assembly.get("gc")
+    gc_percent = assembly.get("gc_percent")
     return {
         "accession": accession,
         "genome_id": genome_id,
@@ -371,7 +388,7 @@ def _reference_row(r, accession, genome_id, containment):
         "quality_source": quality_source,
         "assembly_largest": assembly.get("largest"),
         "assembly_n90": assembly.get("n90"),
-        "assembly_gc_percent": (round(gc * 100, 2) if gc is not None else None),
+        "assembly_gc_percent": gc_percent,
         "assembly_contigs_ge_1kb": assembly.get("contigs_ge_1kb"),
         "assembly_mean_depth_estimate": assembly.get("mean_depth_estimate"),
         "assembly_dir": assembly.get("dir"),
