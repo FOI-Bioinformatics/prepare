@@ -2,7 +2,7 @@
 
 import logging
 from pathlib import Path
-from typing import List, Optional, Union
+from typing import List, Optional, Tuple, Union
 
 import pandas as pd
 
@@ -16,6 +16,9 @@ METADATA_TABLE_CANDIDATES: List[Path] = [
     Path("metadata/metadata_table.txt"),
     Path("metadata/branchwater_metadata.txt"),
 ]
+
+# Per-sample summaries that parse_containment writes next to the genome columns.
+CONTAINMENT_SUMMARY_COLUMNS: Tuple[str, str] = ("max_containment", "max_containment_annotation")
 
 
 def resolve_metadata_table(explicit: Optional[str], registry: Optional[str] = None) -> Path:
@@ -60,22 +63,39 @@ def _separator_for(path: Path) -> str:
     return "\t" if suffix in {".txt", ".tsv"} else ","
 
 
+def is_containment_table(path: Union[str, Path]) -> bool:
+    """Tell whether a file's header row has a ``max_containment`` column.
+
+    Only the header is read, with the same separator rule as ``read_matrix``. A
+    file that cannot be read is reported as not being a containment table, since
+    callers use the answer to choose behaviour.
+    """
+    path = Path(path)
+    try:
+        header = pd.read_csv(path, sep=_separator_for(path), nrows=0)
+    except (OSError, ValueError, EOFError):
+        return False
+    return CONTAINMENT_SUMMARY_COLUMNS[0] in header.columns
+
+
 def read_matrix(path: Union[str, Path]) -> pd.DataFrame:
     """Read a samples x features table as numeric data.
 
     Use this for numeric samples x features matrices (e.g. abundance or
-    containment tables). Non-numeric columns such as
-    ``max_containment_annotation`` are dropped with a log line. For sample
-    metadata tables, which are predominantly categorical, use ``read_table``
-    instead so text columns are not lost.
+    containment tables). Non-numeric columns and the containment summary
+    columns (``CONTAINMENT_SUMMARY_COLUMNS``, which are not features) are
+    dropped with a log line. For sample metadata tables, which are
+    predominantly categorical, use ``read_table`` instead so text columns are
+    not lost.
     """
     path = Path(path)
     df = pd.read_csv(path, sep=_separator_for(path), index_col=0)
     numeric = df.select_dtypes(include="number")
-    dropped = [str(c) for c in df.columns if c not in numeric.columns]
+    matrix = numeric.drop(columns=[c for c in CONTAINMENT_SUMMARY_COLUMNS if c in numeric.columns])
+    dropped = [str(c) for c in df.columns if c not in matrix.columns]
     if dropped:
-        logger.info("Ignoring non-numeric column(s) in %s: %s", path.name, ", ".join(dropped))
-    return numeric
+        logger.info("Ignoring non-numeric or summary column(s) in %s: %s", path.name, ", ".join(dropped))
+    return matrix
 
 
 def read_table(path: Union[str, Path]) -> pd.DataFrame:

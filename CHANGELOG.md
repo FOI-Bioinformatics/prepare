@@ -4,6 +4,11 @@ All notable changes to PREPARE are documented in this file. Dates are in YYYY-MM
 
 ## [Unreleased]
 
+### Fixed
+
+- `diversity_analysis`, `interactive_plot` and `taxonomic_summary` no longer read the `max_containment`
+  column of a parsed containment table as another genome.
+
 ## [0.15.0] - 2026-11-24
 
 The Low findings of the 2026-10-21 pipeline and page audit that were still present, the two minors
