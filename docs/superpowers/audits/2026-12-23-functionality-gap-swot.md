@@ -121,7 +121,8 @@ AI-assisted workflow that a new contributor may find hard to take over.
 1. Correctness (0.16.0): defects 1-4, 6 and 7. Decided on 2026-12-23: `diversity_analysis` refuses a
    parsed containment table (a `ValidationError`, exit 2), `taxonomic_summary` takes the largest
    containment per taxon instead of the sum, and `interactive_plot` refuses only its alpha-diversity
-   plot for such a table. The implementation plan is not yet written.
+   plot for such a table. The implementation plan is
+   `docs/superpowers/plans/2026-12-23-analysis-correctness.md`.
 2. Provenance: record the Branchwater server URL, query date, signature hash, GTDB release and mapper
    version; opt stages 0-2 into the run log.
 3. Extraction validity: identity and aligned-fraction filters, an optional competitive reference set,

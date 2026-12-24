@@ -37,4 +37,5 @@ the current behaviour is in the user and developer guides listed in [../README.m
 | 2026-10-21 | [audits/2026-10-21-pipeline-gui-audit.md](audits/2026-10-21-pipeline-gui-audit.md) | audit | 0.11.2 (High findings), 0.12.0 (Medium findings); the Low findings are open | open |
 | 2026-10-21 | [plans/2026-10-21-pipeline-gui-medium-fixes.md](plans/2026-10-21-pipeline-gui-medium-fixes.md) | plan | 0.12.0 | done |
 | 2026-10-25 | [plans/2026-10-25-review-minors.md](plans/2026-10-25-review-minors.md) | plan | 0.12.1 | done |
-| 2026-12-23 | [audits/2026-12-23-functionality-gap-swot.md](audits/2026-12-23-functionality-gap-swot.md) | audit | not yet planned | open |
+| 2026-12-23 | [audits/2026-12-23-functionality-gap-swot.md](audits/2026-12-23-functionality-gap-swot.md) | audit | 0.16.0 (defects 1-4, 6, 7); priorities 2-5 and defects 5, 8 are open | open |
+| 2026-12-23 | [plans/2026-12-23-analysis-correctness.md](plans/2026-12-23-analysis-correctness.md) | plan | 0.16.0 | done |

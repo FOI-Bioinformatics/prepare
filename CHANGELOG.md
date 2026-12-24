@@ -4,6 +4,12 @@ All notable changes to PREPARE are documented in this file. Dates are in YYYY-MM
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-24
+
+The correctness release for defects 1-4, 6 and 7 of the 2026-12-23 functionality audit
+(`docs/superpowers/audits/2026-12-23-functionality-gap-swot.md`). Removals and changed behaviour are
+listed first.
+
 ### Removed
 
 - The hidden pointers for the command names replaced in 0.5.0 (`sra_stats`, `sra_profile_quality`,
