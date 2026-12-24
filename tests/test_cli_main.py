@@ -77,40 +77,36 @@ class TestRegisterAllCommands:
         action = next(a for a in parser._subparsers._group_actions if getattr(a, "choices", None))
         return set(action.choices)
 
-    def test_renamed_commands_name_their_removal_version(self, caplog):
-        """Each pointer says which release removes it, so the old names do not live forever."""
-        import argparse
-        import logging
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "sra_stats",
+            "sra_profile_quality",
+            "sra-profile-quality",
+            "sra_dashboard",
+            "sra-dashboard",
+            "sra_compare",
+            "sra-compare",
+        ],
+    )
+    def test_removed_command_names_are_unknown(self, name, capsys):
+        """The names replaced in 0.5.0 are no longer commands: argparse's usage error."""
+        register_all_commands()
+        assert name not in command_registry.get_all_commands()
 
-        from prepare.cli.commands.renamed import REMOVAL_VERSION, renamed_commands
+        with pytest.raises(SystemExit) as exc_info:
+            main([name])
 
-        assert REMOVAL_VERSION == "0.13.0"
-        command = renamed_commands()[0]
-        with caplog.at_level(logging.ERROR):
-            assert command.execute(argparse.Namespace()) == 2
-        assert caplog.records[-1].getMessage().endswith(f"; this pointer is removed in {REMOVAL_VERSION}")
-
-    def test_renamed_commands_parse_but_are_hidden(self):
-        # sra_profile_quality, sra_dashboard and sra_compare (and their dash aliases) were
-        # renamed in 0.5.0; the old names still parse, to point at the new command.
-        parser = create_parser()
-        choices = self._subcommand_choices(parser)
-        for snake, kebab in (
-            ("sra_profile_quality", "sra-profile-quality"),
-            ("sra_dashboard", "sra-dashboard"),
-            ("sra_compare", "sra-compare"),
-        ):
-            assert snake in choices and kebab in choices
-        help_text = parser.format_help()
-        assert "sra_report" in help_text
-        assert "sra_dashboard" not in help_text and "sra-dashboard" not in help_text
-        assert "{" not in help_text.split("commands by pipeline step")[0].split("usage:")[1]
+        assert exc_info.value.code == 2
+        assert f"invalid choice: '{name}'" in capsys.readouterr().err
 
     def test_help_groups_commands_by_step(self):
         help_text = create_parser().format_help()
         for group in ("Containment:", "Metadata:", "Genomes:", "Reads:", "Analysis:"):
             assert group in help_text
         assert help_text.index("Containment:") < help_text.index("Reads:")
+        # The usage line does not spell out every command name.
+        assert "{" not in help_text.split("commands by pipeline step")[0].split("usage:")[1]
 
     def test_help_lists_each_command_once_in_pipeline_order(self):
         # Canonical parsers used to be registered with a `help` kwarg, so argparse printed

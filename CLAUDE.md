@@ -35,9 +35,7 @@ package is `prepare`, version 0.15.0, and needs Python 3.12 or newer. The docume
 ## Architecture
 
 `prepare --help` lists 46 commands in seven groups: Containment, Metadata, Genomes, Reads, Store,
-Analysis and Environment (`doctor`, `runs`, `project_report`). The old names `sra_stats`,
-`sra_profile_quality`, `sra_dashboard` and `sra_compare` are hidden commands in
-`cli/commands/renamed.py` that log the new name and exit 2.
+Analysis and Environment (`doctor`, `runs`, `project_report`).
 
 Layers and their boundaries:
 - **CLI** (`prepare/cli/`): one module per command under `cli/commands/`; the store and status commands

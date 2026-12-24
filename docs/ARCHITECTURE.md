@@ -641,7 +641,7 @@ Each exception class carries the process exit code it gives (`PrepareError.exit_
 |---|---|---|
 | 0 | `OK` | |
 | 1 | `FAILURE` | `PrepareError` and every subclass not below; any other exception |
-| 2 | `USAGE` | `ValidationError` (invalid input, such as a malformed accession); argparse usage errors; a renamed command (`cli/commands/renamed.py`) |
+| 2 | `USAGE` | `ValidationError` (invalid input, such as a malformed accession); argparse usage errors |
 | 3 | `CONFIGURATION` | `ConfigurationError` (see below) |
 | 4 | `TRANSIENT` | `TransientError`: `LockTimeoutError`, `NetworkError` (see below) |
 | 130 | `INTERRUPTED` | `KeyboardInterrupt`, which the first `SIGINT`, `SIGTERM` or `SIGHUP` becomes |

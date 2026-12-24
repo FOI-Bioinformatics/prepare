@@ -4,6 +4,12 @@ All notable changes to PREPARE are documented in this file. Dates are in YYYY-MM
 
 ## [Unreleased]
 
+### Removed
+
+- The hidden pointers for the command names replaced in 0.5.0 (`sra_stats`, `sra_profile_quality`,
+  `sra_dashboard`, `sra_compare` and their dash aliases). They are now unknown commands (argparse usage
+  error, exit 2). Use `sra_profile` for the first two and `sra_report` for the last two.
+
 ### Changed
 
 - `diversity_analysis`, `interactive_plot --plot-type diversity` and `sourmash scripts prepare_diversity`
