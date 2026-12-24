@@ -1448,7 +1448,7 @@ class TestSummariseContigsRicherStats:
         assert stats["largest"] == 1000
         assert stats["n50"] == 1000
         assert stats["n90"] == 1000
-        assert stats["gc"] == round(1000 / 1100, 4)
+        assert stats["gc_percent"] == 90.91
         assert stats["contigs_ge_1kb"] == 1
 
     def test_missing_file_returns_a_zeroed_dict_with_the_new_keys(self, tmp_path):
@@ -1459,9 +1459,24 @@ class TestSummariseContigsRicherStats:
             "n50": 0,
             "n90": 0,
             "largest": 0,
-            "gc": 0.0,
+            "gc_percent": 0.0,
             "contigs_ge_1kb": 0,
         }
+
+    def test_gc_is_given_in_percent_under_gc_percent(self, tmp_path):
+        contigs = tmp_path / "contigs.fa"
+        contigs.write_text(">c1\nGGCCAATT\n")
+
+        stats = summarise_contigs(contigs)
+
+        assert stats["gc_percent"] == 50.0
+        assert "gc" not in stats
+
+    def test_empty_file_gives_zero_gc_percent(self, tmp_path):
+        contigs = tmp_path / "contigs.fa"
+        contigs.write_text("")
+
+        assert summarise_contigs(contigs)["gc_percent"] == 0.0
 
     def test_header_length_is_still_honoured_for_total_bp(self, tmp_path):
         """megahit's len= header value still wins for length even though gc is read from the

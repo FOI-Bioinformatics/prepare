@@ -4,8 +4,8 @@ This guide describes the commands that summarise and plot containment and abunda
 
 ## Input formats
 
-- **Parsed containment table.** The output of `parse_containment` is a tab-separated table with accessions as rows and one containment column per genome. The first column is the accession and becomes the index. Commands that read it also accept a `max_containment` column and ignore non-numeric columns such as `max_containment_annotation`.
-- **Abundance matrix.** `diversity_analysis`, `interactive_plot` and `taxonomic_summary` expect a numeric table with samples as rows and species or genomes as columns. The first column holds the sample names. A file with a `.txt` or `.tsv` suffix is read as tab-separated, any other as comma-separated. Non-numeric columns are dropped. The parsed containment table has this shape, so it can be used as an abundance matrix. No earlier pipeline step writes a file named `abundance_matrix.csv`; supply your own table in this layout.
+- **Parsed containment table.** The output of `parse_containment` is a tab-separated table with accessions as rows and one containment column per genome. The first column is the accession and becomes the index. The table also holds the per-sample summaries `max_containment` and `max_containment_annotation`; the analysis commands leave both out, since neither is a genome. Ordinations, heatmaps and taxonomic summaries computed from such a table by 0.15.0 and earlier included `max_containment` as a genome and should be recomputed. Diversity indices computed from such a table by those versions should not be used: containment is not an abundance, and `diversity_analysis` now refuses the table.
+- **Abundance matrix.** `diversity_analysis`, `interactive_plot` and `taxonomic_summary` expect a numeric table with samples as rows and species or genomes as columns. The first column holds the sample names. A file with a `.txt` or `.tsv` suffix is read as tab-separated, any other as comma-separated. Non-numeric columns are dropped, as are `max_containment` and `max_containment_annotation`. Containment is the fraction of a genome's k-mers found in a sample, not an abundance, so `diversity_analysis` and the diversity plot of `interactive_plot` refuse a parsed containment table (any table with a `max_containment` column; exit 2). The `pca`, `tsne` and `heatmap` plots accept it as a table of values. No earlier pipeline step writes a file named `abundance_matrix.csv`; supply your own table in this layout.
 - **Sample metadata table.** A table with the same first column as the matrix (the sample names) and one column per attribute, for example `treatment` or `site`. Text columns are kept. Samples in the matrix must be present in the metadata.
 
 ## Plotting containment
@@ -51,7 +51,7 @@ prepare diversity_analysis \
     --permanova-formula "treatment + site"
 ```
 
-The alpha metrics default to `shannon`, `simpson`, `chao1` and `observed_species`. `--beta-metric` is one of `bray_curtis` (the default), `jaccard`, `euclidean` and `manhattan`. The terms of `--permanova-formula` are columns of the metadata table, so it needs `--metadata-file` (without one the command exits 2). Results go to `--output-dir` (default `diversity_results`). The matrix must have no empty cells (the command exits 2 naming the samples; fill them with 0). `chao1` counts singletons and doubletons, so it is computed for whole-number counts only; for a matrix of fractions, such as a containment table, its column is left empty with a warning.
+The alpha metrics default to `shannon`, `simpson`, `chao1` and `observed_species`. `--beta-metric` is one of `bray_curtis` (the default), `jaccard`, `euclidean` and `manhattan`. The terms of `--permanova-formula` are columns of the metadata table, so it needs `--metadata-file` (without one the command exits 2). Results go to `--output-dir` (default `diversity_results`). The matrix must have no empty cells (the command exits 2 naming the samples; fill them with 0). `chao1` counts singletons and doubletons, so it is computed for whole-number counts only; for a matrix of fractions, such as relative abundances, its column is left empty with a warning.
 
 Each term of `--permanova-formula` is tested on its own as a one-factor PERMANOVA (Anderson 2001) on the beta-diversity distance matrix, with 999 permutations. Samples with a missing value for the term are left out of that test. The pseudo-F statistic uses the standard sums of squares, SS_T = sum of d_ij^2 / N over all pairs and SS_W = sum over groups of the within-group pairs' d_ij^2 / n_g, and the p-value is (1 + the number of permutations with F >= the observed F) / (1 + 999). F and p are reported as nan when fewer than two groups remain. Since 0.10.1 these values differ from those of 0.10.0 and earlier, which used a different sum of squares and no +1 correction; results from earlier versions should be recomputed. The command has no seed option, so the p-value can vary slightly between runs.
 
@@ -83,7 +83,7 @@ prepare interactive_plot \
     --color-by treatment_group
 ```
 
-The plot types are `pca`, `tsne`, `heatmap` and `diversity`. `tsne` uses a perplexity of 30, or (samples - 1) / 3 when that is smaller, since scikit-learn needs it below the sample count. `--color-by` and `--size-by` name metadata columns and need `--metadata-file`. The page is written without opening a browser unless `--show` is given.
+The plot types are `pca`, `tsne`, `heatmap` and `diversity`. `diversity` refuses a parsed containment table (see [Input formats](#input-formats)). `tsne` uses a perplexity of 30, or (samples - 1) / 3 when that is smaller, since scikit-learn needs it below the sample count. `--color-by` and `--size-by` name metadata columns and need `--metadata-file`. The page is written without opening a browser unless `--show` is given.
 
 ## validate_taxonomy
 
@@ -109,7 +109,7 @@ prepare validate_taxonomy \
 
 `enrich_taxonomy` looks up the GTDB taxonomy of every genome in a parsed containment table and writes a taxonomy map with the genome ids and their ranks (default `taxonomy_map.tsv`). `--cache` names the GTDB lookup cache that it reads and appends to (default `taxonomy_cache.tsv`).
 
-`taxonomic_summary` summarises an abundance or containment table per taxonomic rank. The taxonomy table is either the map from `enrich_taxonomy` (the usual route after `parse_containment`) or the validation CSV from `validate_taxonomy`.
+`taxonomic_summary` summarises an abundance or containment table per taxonomic rank. A parsed containment table (one with a `max_containment` column) is summarised by the largest containment of the genomes in each taxon, since containments of related genomes overlap and do not add up; an abundance table is summarised by the sum. The taxonomy table is either the map from `enrich_taxonomy` (the usual route after `parse_containment`) or the validation CSV from `validate_taxonomy`.
 
 ```bash
 prepare enrich_taxonomy --parsed-containment parsed_containment.txt --output taxonomy.tsv

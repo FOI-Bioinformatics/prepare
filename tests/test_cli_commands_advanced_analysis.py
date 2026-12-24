@@ -144,7 +144,8 @@ class TestDiversityAnalysisCommand:
         # Setup mocks
         mock_abundance_df = pd.DataFrame({"sample1": [1, 2], "sample2": [3, 4]})
         mock_metadata_df = pd.DataFrame({"treatment": ["A", "B"]})
-        mock_read_csv.side_effect = [mock_abundance_df, mock_metadata_df]
+        # The first read is the header check that refuses a containment table.
+        mock_read_csv.side_effect = [mock_abundance_df, mock_abundance_df, mock_metadata_df]
 
         mock_alpha_result = pd.DataFrame({"shannon": [1.5, 2.0]})
         mock_alpha_div.return_value = mock_alpha_result
@@ -701,7 +702,12 @@ class TestTaxonomicSummaryCommand:
 
         assert result == 0
         mock_analyze.assert_called_once_with(
-            mock_abundance_df, mock_taxonomy_df, levels=["phylum", "genus"], output_dir="summaries", min_abundance=0.001
+            mock_abundance_df,
+            mock_taxonomy_df,
+            levels=["phylum", "genus"],
+            output_dir="summaries",
+            min_abundance=0.001,
+            aggregate="sum",
         )
         out = capsys.readouterr().out
         assert "Taxonomic Summary Results:" in out
@@ -794,6 +800,89 @@ class TestAdvancedAnalysisIntegration:
             assert len(errors) == 1 and errors[0].exc_info is not None and "Test error" in errors[0].getMessage()
 
 
+def _parsed_containment_table(tmp_path):
+    """A table as parse_containment writes it, with a metadata table for its samples."""
+    table = tmp_path / "parsed_containment.txt"
+    table.write_text(
+        "\tGCF_1\tGCF_2\tmax_containment\tmax_containment_annotation\n"
+        "S1\t0.9\t0.1\t0.9\tGCF_1\n"
+        "S2\t0.2\t0.7\t0.7\tGCF_2\n"
+        "S3\t0.5\t0.4\t0.5\tGCF_1\n"
+    )
+    metadata = tmp_path / "metadata.csv"
+    metadata.write_text("sample,site\nS1,a\nS2,b\nS3,a\n")
+    return table, metadata
+
+
+def _diversity_args(table, output_dir):
+    return argparse.Namespace(
+        abundance_file=str(table),
+        metadata_file=None,
+        output_dir=str(output_dir),
+        alpha_metrics=["shannon"],
+        beta_metric="bray_curtis",
+        permanova_formula=None,
+    )
+
+
+def _plot_args(table, metadata, plot_type, output_file):
+    return argparse.Namespace(
+        data_file=str(table),
+        metadata_file=str(metadata),
+        plot_type=plot_type,
+        color_by="site",
+        size_by=None,
+        output_file=str(output_file),
+        title=None,
+        show=False,
+    )
+
+
+class TestDiversityRefusesContainment:
+    """Containment is not an abundance, so the diversity paths refuse a parsed containment table."""
+
+    @requires_analysis
+    def test_diversity_analysis_refuses_parsed_containment(self, tmp_path):
+        table, _ = _parsed_containment_table(tmp_path)
+        output_dir = tmp_path / "out"
+
+        with pytest.raises(ValidationError, match="not a relative abundance") as excinfo:
+            DiversityAnalysisCommand().execute(_diversity_args(table, output_dir))
+
+        assert "parsed_containment.txt is a parsed containment table" in str(excinfo.value)
+        assert not (output_dir / "alpha_diversity.csv").exists()
+
+    @requires_interactive
+    def test_diversity_plot_refuses_parsed_containment(self, tmp_path, caplog):
+        table, metadata = _parsed_containment_table(tmp_path)
+        page = tmp_path / "diversity.html"
+
+        assert InteractivePlotCommand().execute(_plot_args(table, metadata, "diversity", page)) == 2
+
+        assert "not a relative abundance" in caplog.text
+        assert not page.exists()
+
+    @requires_analysis
+    @requires_interactive
+    @patch("prepare.visualization.interactive.create_interactive_pca")
+    def test_pca_plot_accepts_parsed_containment(self, mock_pca, tmp_path):
+        table, metadata = _parsed_containment_table(tmp_path)
+
+        assert InteractivePlotCommand().execute(_plot_args(table, metadata, "pca", tmp_path / "pca.html")) == 0
+
+        assert list(mock_pca.call_args.args[0].columns) == ["GCF_1", "GCF_2"]
+
+    @requires_analysis
+    def test_diversity_analysis_accepts_fractions_without_summary_column(self, tmp_path):
+        table = tmp_path / "relative_abundance.csv"
+        table.write_text("sample,sp1,sp2\nS1,0.9,0.1\nS2,0.3,0.7\n")
+        output_dir = tmp_path / "out"
+
+        assert DiversityAnalysisCommand().execute(_diversity_args(table, output_dir)) == 0
+
+        assert (output_dir / "alpha_diversity.csv").exists()
+
+
 class TestTaxonomicSummaryWithEnrichMap:
     def test_parsed_containment_plus_taxonomy_tsv(self, tmp_path):
         from prepare.cli.commands.advanced_analysis import TaxonomicSummaryCommand
@@ -817,7 +906,7 @@ class TestTaxonomicSummaryWithEnrichMap:
         )
         assert TaxonomicSummaryCommand().execute(args) == 0
         out = (tmp_path / "out" / "taxonomy_summary_genus.csv").read_text().splitlines()
-        assert out[0].startswith(",Wolbachia")
+        assert out == [",Wolbachia", "S1,0.9", "S2,0.7"]
 
 
 if __name__ == "__main__":

@@ -36,11 +36,12 @@ commands `doctor`, `runs` and `project_report` are described at the end.
 
 Stage 1 needs a genome FASTA. `genome_prepare` searches GTDB by species or genus, downloads the matching
 assemblies and writes a manifest CSV and a registry entry for each genome. `genome_download` fetches
-assemblies by accession, species or genus, leaves the downloaded `genomes/ncbi_dataset.zip` where it
-lands and records nothing in the registry. `genome_download` skips an accession whose FASTA already
-exists; `--force` downloads it again and `--dry-run` reports which genomes are present and which are
-missing without downloading. `genome_search` lists GTDB accessions without downloading (`--format list`,
-the default, or `tsv`; see [analysis_commands.md](analysis_commands.md#genome_search)).
+assemblies by accession, species or genus and records each downloaded genome in the registry. It writes
+no manifest itself, and keeps a manifest that an earlier `genome_prepare` recorded for the genome.
+`genome_download` skips an accession whose FASTA already exists; `--force` downloads it again and
+`--dry-run` reports which genomes are present and which are missing without downloading. `genome_search`
+lists GTDB accessions without downloading (`--format list`, the default, or `tsv`; see
+[analysis_commands.md](analysis_commands.md#genome_search)).
 
 ```bash
 prepare genome_prepare --species "Lactobacillus crispatus" --output-dir genomes

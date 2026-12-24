@@ -4,6 +4,44 @@ All notable changes to PREPARE are documented in this file. Dates are in YYYY-MM
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-24
+
+The correctness release for defects 1-4, 6 and 7 of the 2026-12-23 functionality audit
+(`docs/superpowers/audits/2026-12-23-functionality-gap-swot.md`). Removals and changed behaviour are
+listed first.
+
+### Removed
+
+- The hidden pointers for the command names replaced in 0.5.0 (`sra_stats`, `sra_profile_quality`,
+  `sra_dashboard`, `sra_compare` and their dash aliases). They are now unknown commands (argparse usage
+  error, exit 2). Use `sra_profile` for the first two and `sra_report` for the last two.
+
+### Changed
+
+- `diversity_analysis`, `interactive_plot --plot-type diversity` and `sourmash scripts prepare_diversity`
+  refuse a parsed containment table (one with a `max_containment` column) and exit 2. Containment is the
+  fraction of a genome's k-mers found in a sample, not a relative abundance. The PCA, t-SNE and heatmap
+  plots still accept the table.
+- `sourmash scripts prepare_diversity` reads its tables as `diversity_analysis` does: `.txt` and `.tsv`
+  files as tab-separated, and non-numeric columns of the abundance table left out.
+- `taxonomic_summary` gives each taxon of a parsed containment table the largest containment of its genomes,
+  where it added them before. Containments of related genomes overlap, so their sum is not interpretable.
+  An abundance table is still summed.
+- The `results_table` column and assembly statistic `genome_fraction_estimate` is renamed to
+  `assembly_length_ratio`: total contig length divided by the reference length, which counts every contig
+  and can exceed 1. The value is unchanged, and registries holding the old key are still read.
+- The assembly statistic in the registry is GC content in percent under `gc_percent` (two decimals), as
+  elsewhere, instead of a 0-1 fraction under `gc`. The `results_table` column `assembly_gc_percent` is
+  unchanged, and registries holding the old key are still read.
+
+### Fixed
+
+- `diversity_analysis`, `interactive_plot` and `taxonomic_summary` no longer read the `max_containment`
+  column of a parsed containment table as another genome. Ordinations, heatmaps and taxonomic summaries
+  computed from such a table by 0.15.0 and earlier included `max_containment` as a genome and should be
+  recomputed. Diversity indices computed from such a table by those versions should not be used: containment
+  is not an abundance, and `diversity_analysis` now refuses the table.
+
 ## [0.15.0] - 2026-11-24
 
 The Low findings of the 2026-10-21 pipeline and page audit that were still present, the two minors

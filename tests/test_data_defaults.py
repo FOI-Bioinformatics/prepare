@@ -1,11 +1,18 @@
 """Tests for default-file resolution shared by CLI commands."""
 
+import logging
 from pathlib import Path
 
 import pytest
 
 from prepare.core.exceptions import DataAccessError
-from prepare.data.defaults import _separator_for, read_matrix, read_table, resolve_metadata_table
+from prepare.data.defaults import (
+    _separator_for,
+    is_containment_table,
+    read_matrix,
+    read_table,
+    resolve_metadata_table,
+)
 
 
 class TestResolveMetadataTable:
@@ -46,18 +53,41 @@ class TestResolveMetadataTable:
 
 
 class TestReadMatrix:
-    def test_tsv_from_parse_containment_drops_text_columns(self, tmp_path):
+    def test_tsv_from_parse_containment_drops_text_columns(self, tmp_path, caplog):
         f = tmp_path / "parsed_containment.txt"
         f.write_text("\tGCF_A\tGCF_B\tmax_containment\tmax_containment_annotation\nSRR1\t0.9\t0.1\t0.9\tGCF_A\n")
-        df = read_matrix(f)
-        assert list(df.columns) == ["GCF_A", "GCF_B", "max_containment"]
+        with caplog.at_level(logging.INFO, logger="prepare.data.defaults"):
+            df = read_matrix(f)
+        assert list(df.columns) == ["GCF_A", "GCF_B"]
         assert list(df.index) == ["SRR1"]
+        assert "max_containment, max_containment_annotation" in caplog.text
 
     def test_csv(self, tmp_path):
         f = tmp_path / "abundance.csv"
         f.write_text(",sp1,sp2\nS1,1,2\n")
         df = read_matrix(f)
         assert df.loc["S1", "sp2"] == 2
+
+
+class TestIsContainmentTable:
+    def test_is_containment_table(self, tmp_path):
+        parsed = tmp_path / "parsed_containment.txt"
+        parsed.write_text("\tGCF_A\tGCF_B\tmax_containment\tmax_containment_annotation\nSRR1\t0.9\t0.1\t0.9\tGCF_A\n")
+        as_csv = tmp_path / "parsed_containment.csv"
+        as_csv.write_text(",GCF_A,GCF_B,max_containment\nSRR1,0.9,0.1,0.9\n")
+        abundance = tmp_path / "abundance.txt"
+        abundance.write_text("\tsp1\tsp2\nS1\t0.2\t0.8\n")
+
+        assert is_containment_table(parsed) is True
+        assert is_containment_table(str(as_csv)) is True
+        assert is_containment_table(abundance) is False
+
+    def test_unreadable_file_is_not_a_containment_table(self, tmp_path):
+        empty = tmp_path / "empty.txt"
+        empty.write_text("")
+
+        assert is_containment_table(empty) is False
+        assert is_containment_table(tmp_path / "missing.txt") is False
 
 
 class TestReadTable:

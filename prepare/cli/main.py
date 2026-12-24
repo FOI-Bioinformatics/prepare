@@ -75,7 +75,6 @@ from prepare.cli.commands.advanced_analysis import (
     TaxonomicSummaryCommand,
 )
 from prepare.cli.commands.project_report import ProjectReportCommand
-from prepare.cli.commands.renamed import renamed_commands
 from prepare.cli.commands.runs import RunsCommand
 from prepare.cli.commands.sra_enhanced import SRAInfoCommand, SRAValidateCommand
 from prepare.cli.commands.sra_profile import SRAProfileCommand
@@ -139,8 +138,6 @@ def register_all_commands() -> None:
         DoctorCommand(),
         RunsCommand(),
         ProjectReportCommand(),
-        # Former names (0.5.0), hidden from the help
-        *renamed_commands(),
     ]
 
     for command in commands:

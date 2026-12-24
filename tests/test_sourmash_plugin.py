@@ -334,6 +334,23 @@ class TestPrepareDiversityPlugin:
             with pytest.raises(SystemExit):
                 cmd.main(args)
 
+    def test_main_refuses_parsed_containment(self, parser, tmp_output, capsys):
+        table = tmp_output / "parsed_containment.txt"
+        table.write_text(
+            "\tGCF_1\tGCF_2\tmax_containment\tmax_containment_annotation\n"
+            "S1\t0.9\t0.1\t0.9\tGCF_1\n"
+            "S2\t0.2\t0.7\t0.7\tGCF_2\n"
+        )
+        output_dir = tmp_output / "div_out"
+        cmd = PrepareDiversityPlugin(parser)
+        args = parser.parse_args(["--abundance-file", str(table), "--output-dir", str(output_dir)])
+        with patch.object(type(cmd).__bases__[0], "main"):
+            with pytest.raises(SystemExit) as exc:
+                cmd.main(args)
+        assert exc.value.code == 2
+        assert "not a relative abundance" in capsys.readouterr().err
+        assert not output_dir.exists()
+
 
 # --- PrepareTaxonomyPlugin ---
 

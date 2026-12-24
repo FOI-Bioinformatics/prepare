@@ -533,7 +533,7 @@ class TestRecords:
                 "n90": 400,
                 "gc": 0.512,
                 "contigs_ge_1kb": 2,
-                "genome_fraction_estimate": 0.75,
+                "assembly_length_ratio": 0.75,
                 "reads_mapped": 90,
                 "mapping_rate": 0.9,
                 "mean_depth_estimate": 12.3,
@@ -549,7 +549,7 @@ class TestRecords:
         assert assembly["n90"] == 400
         assert assembly["gc"] == 0.512
         assert assembly["contigs_ge_1kb"] == 2
-        assert assembly["genome_fraction_estimate"] == 0.75
+        assert assembly["assembly_length_ratio"] == 0.75
         assert assembly["reads_mapped"] == 90
         assert assembly["mapping_rate"] == 0.9
         assert assembly["mean_depth_estimate"] == 12.3
@@ -783,7 +783,7 @@ class TestScanners:
             "n50": 10,
             "n90": 4,
             "largest": 10,
-            "gc": 0.5,
+            "gc_percent": 50.0,
             "contigs_ge_1kb": 0,
         }
         fa.write_text(">a\nACGTACGT\n>b\nAC\n")
@@ -793,7 +793,7 @@ class TestScanners:
             "n50": 8,
             "n90": 2,
             "largest": 8,
-            "gc": 0.5,
+            "gc_percent": 50.0,
             "contigs_ge_1kb": 0,
         }
         assert summarise_contigs(tmp_path / "missing.fa") == {
@@ -802,7 +802,7 @@ class TestScanners:
             "n50": 0,
             "n90": 0,
             "largest": 0,
-            "gc": 0.0,
+            "gc_percent": 0.0,
             "contigs_ge_1kb": 0,
         }
 

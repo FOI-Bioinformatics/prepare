@@ -108,7 +108,8 @@ The export is recorded in the registry when one exists, and no registry is creat
 | `mapped_reads`, `mapping_rate_to_reference`, `breadth`, `mean_depth` | Read extraction and reference coverage. The mapping rate is mapped reads over the run's spot count. |
 | `contigs`, `total_bp`, `n50` | Assembly statistics. |
 | `assembly_largest`, `assembly_n90`, `assembly_gc_percent`, `assembly_contigs_ge_1kb` | Further contig statistics. `assembly_gc_percent` has two decimals. |
-| `genome_fraction_estimate`, `assembly_mapping_rate` | Assembly figures as recorded by the assembly step. |
+| `assembly_length_ratio` | Total contig length divided by the reference length; it counts every contig and can exceed 1, so it is not a genome fraction. Empty without a reference length. |
+| `assembly_mapping_rate` | As recorded by the assembly step. |
 | `assembly_mean_depth_estimate` | Filled only when the coverage mapping onto the contigs ran. |
 | `download_seconds`, `extraction_seconds`, `assembly_seconds` | Recorded run times, empty where a step was not timed or the dataset was linked from the store. |
 | `assembly_dir`, `coverage_tsv` | The assembly folder and the coverage table, as paths relative to the project. |

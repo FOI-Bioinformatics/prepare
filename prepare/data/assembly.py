@@ -265,7 +265,7 @@ def summarise_contigs(contigs: Union[str, Path]) -> Dict[str, Any]:
         "n50": 0,
         "n90": 0,
         "largest": 0,
-        "gc": 0.0,
+        "gc_percent": 0.0,
         "contigs_ge_1kb": 0,
     }
     if not path.exists():
@@ -310,7 +310,7 @@ def summarise_contigs(contigs: Union[str, Path]) -> Dict[str, Any]:
 
     n50 = _n_stat(1, 2)
     n90 = _n_stat(9, 10)
-    gc = round(gc_count / bases_seen, 4) if bases_seen else 0.0
+    gc_percent = round(100 * gc_count / bases_seen, 2) if bases_seen else 0.0
     contigs_ge_1kb = sum(1 for length in lengths if length >= 1000)
     return {
         "contigs": len(lengths),
@@ -318,7 +318,7 @@ def summarise_contigs(contigs: Union[str, Path]) -> Dict[str, Any]:
         "n50": n50,
         "n90": n90,
         "largest": lengths[0] if lengths else 0,
-        "gc": gc,
+        "gc_percent": gc_percent,
         "contigs_ge_1kb": contigs_ge_1kb,
     }
 

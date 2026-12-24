@@ -47,7 +47,7 @@ RESULTS_COLUMNS = [
     "contigs",
     "total_bp",
     "n50",
-    "genome_fraction_estimate",
+    "assembly_length_ratio",
     "assembly_mapping_rate",
     "download_seconds",
     "extraction_seconds",
@@ -83,11 +83,17 @@ def _positive_float(value: Any) -> Optional[float]:
     return number
 
 
-def _assembly_gc_percent(gc: Any) -> Optional[float]:
-    """``gc`` (the assembly's 0-1 GC fraction from ``extra``) as a percent, two decimals, or None."""
+def _assembly_gc_percent(assembly: Dict[str, Any]) -> Optional[float]:
+    """The assembly's GC content in percent, two decimals, or None.
+
+    Registries written before 0.16.0 hold it as a 0-1 fraction under ``gc``. The key name, not the
+    size of the value, says which unit it is.
+    """
     try:
-        return round(float(gc) * 100, 2)
-    except (TypeError, ValueError):
+        if "gc_percent" in assembly:
+            return round(float(assembly["gc_percent"]), 2)
+        return round(float(assembly["gc"]) * 100, 2)
+    except (KeyError, TypeError, ValueError):
         return None
 
 
@@ -192,7 +198,8 @@ def _row(
         "contigs": assembly.get("contigs"),
         "total_bp": assembly.get("total_bp"),
         "n50": assembly.get("n50"),
-        "genome_fraction_estimate": assembly.get("genome_fraction_estimate"),
+        # Registries written before 0.16.0 hold the figure under its former name.
+        "assembly_length_ratio": assembly.get("assembly_length_ratio", assembly.get("genome_fraction_estimate")),
         "assembly_mapping_rate": assembly.get("mapping_rate"),
         # One field, read straight from the registry dict (see rb.raw) rather than cached per accession.
         "download_seconds": rb.raw(registry, accession, "download", "seconds"),
@@ -206,7 +213,7 @@ def _row(
         "quality_source": quality_source,
         "assembly_largest": assembly.get("largest"),
         "assembly_n90": assembly.get("n90"),
-        "assembly_gc_percent": _assembly_gc_percent(assembly.get("gc")),
+        "assembly_gc_percent": _assembly_gc_percent(assembly),
         "assembly_contigs_ge_1kb": assembly.get("contigs_ge_1kb"),
         "assembly_mean_depth_estimate": assembly.get("mean_depth_estimate"),
         "assembly_dir": assembly.get("dir"),
