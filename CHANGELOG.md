@@ -37,9 +37,10 @@ listed first.
 ### Fixed
 
 - `diversity_analysis`, `interactive_plot` and `taxonomic_summary` no longer read the `max_containment`
-  column of a parsed containment table as another genome. Diversity indices, ordinations, heatmaps and
-  taxonomic summaries computed from such a table by 0.15.0 and earlier included `max_containment` as a
-  genome and should be recomputed.
+  column of a parsed containment table as another genome. Ordinations, heatmaps and taxonomic summaries
+  computed from such a table by 0.15.0 and earlier included `max_containment` as a genome and should be
+  recomputed. Diversity indices computed from such a table by those versions should not be used: containment
+  is not an abundance, and `diversity_analysis` now refuses the table.
 
 ## [0.15.0] - 2026-11-24
 
