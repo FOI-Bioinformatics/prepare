@@ -109,7 +109,7 @@ prepare validate_taxonomy \
 
 `enrich_taxonomy` looks up the GTDB taxonomy of every genome in a parsed containment table and writes a taxonomy map with the genome ids and their ranks (default `taxonomy_map.tsv`). `--cache` names the GTDB lookup cache that it reads and appends to (default `taxonomy_cache.tsv`).
 
-`taxonomic_summary` summarises an abundance or containment table per taxonomic rank. The taxonomy table is either the map from `enrich_taxonomy` (the usual route after `parse_containment`) or the validation CSV from `validate_taxonomy`.
+`taxonomic_summary` summarises an abundance or containment table per taxonomic rank. A parsed containment table (one with a `max_containment` column) is summarised by the largest containment of the genomes in each taxon, since containments of related genomes overlap and do not add up; an abundance table is summarised by the sum. The taxonomy table is either the map from `enrich_taxonomy` (the usual route after `parse_containment`) or the validation CSV from `validate_taxonomy`.
 
 ```bash
 prepare enrich_taxonomy --parsed-containment parsed_containment.txt --output taxonomy.tsv

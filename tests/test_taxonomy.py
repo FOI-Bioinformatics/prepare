@@ -6,7 +6,7 @@ import pytest
 from unittest.mock import patch, MagicMock
 import pandas as pd
 
-from prepare.core.exceptions import ProcessingError
+from prepare.core.exceptions import ProcessingError, ValidationError
 from prepare.data.taxonomy import (
     NCBITaxonomyClient,
     validate_taxonomic_assignments,
@@ -356,6 +356,41 @@ class TestTaxonomyMapInput:
         result = create_taxonomic_summary(self._abundance(), self._taxonomy_map(), level="class", min_abundance=0.0)
         assert result.loc["S1", "Alphaproteobacteria"] == pytest.approx(0.9)
         assert result.loc["S1", "Unclassified_class"] == pytest.approx(0.1)
+
+    def _two_genomes_of_one_genus(self):
+        return pd.DataFrame({"GCF_1": [0.9], "GCF_2": [0.8]}, index=["S1"])
+
+    @pytest.mark.parametrize("aggregate, expected", [("max", 0.9), ("sum", 1.7)])
+    def test_aggregate_of_two_genomes_of_one_genus(self, aggregate, expected):
+        result = create_taxonomic_summary(
+            self._two_genomes_of_one_genus(), self._taxonomy_map(), "genus", 0.001, aggregate=aggregate
+        )
+        assert result.loc["S1", "Wolbachia"] == pytest.approx(expected)
+
+    def test_default_aggregate_is_the_sum(self):
+        result = create_taxonomic_summary(self._two_genomes_of_one_genus(), self._taxonomy_map(), "genus", 0.001)
+        assert result.loc["S1", "Wolbachia"] == pytest.approx(1.7)
+
+    def test_max_applies_after_the_min_abundance_filter(self):
+        abundance, taxonomy = self._two_genomes_of_one_genus(), self._taxonomy_map()
+        kept = create_taxonomic_summary(abundance, taxonomy, "genus", 0.85, aggregate="max")
+        assert kept.loc["S1", "Wolbachia"] == pytest.approx(0.9)
+
+        none_left = create_taxonomic_summary(abundance, taxonomy, "genus", 0.95, aggregate="max")
+        assert list(none_left.index) == ["S1"]
+        assert "Wolbachia" not in none_left.columns
+
+    def test_composition_passes_the_aggregate_to_every_level(self):
+        result = analyze_taxonomic_composition(
+            self._two_genomes_of_one_genus(), self._taxonomy_map(), levels=["genus", "family"], aggregate="max"
+        )
+        assert result["genus"].loc["S1", "Wolbachia"] == pytest.approx(0.9)
+        assert result["family"].loc["S1", "Anaplasmataceae"] == pytest.approx(0.9)
+
+    @pytest.mark.parametrize("function", [create_taxonomic_summary, analyze_taxonomic_composition])
+    def test_unknown_aggregate_raises(self, function):
+        with pytest.raises(ValidationError, match="mean"):
+            function(self._two_genomes_of_one_genus(), self._taxonomy_map(), aggregate="mean")
 
     def test_unknown_table_shape_raises(self):
         with pytest.raises(ProcessingError, match="validate_taxonomy .* or enrich_taxonomy"):

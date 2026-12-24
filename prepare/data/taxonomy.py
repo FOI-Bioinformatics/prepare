@@ -7,14 +7,15 @@ validating taxonomic assignments, and creating taxonomic summaries.
 
 import csv
 import logging
+import operator
 import requests
 import xml.etree.ElementTree as ET
 import pandas as pd
-from typing import Dict, List, Optional, Union
+from typing import Callable, Dict, List, Optional, Union
 from pathlib import Path
 import re
 
-from prepare.core.exceptions import ProcessingError
+from prepare.core.exceptions import ProcessingError, ValidationError
 from prepare.data.file_io import open_atomic, write_csv
 from prepare.data.ncbi_pacing import RequestPacer
 from prepare.utils.http import redact_secrets, retrying_session
@@ -441,15 +442,28 @@ def _lineages_from_taxonomy_map(taxonomy_data: pd.DataFrame) -> Dict[str, Dict[s
     return lineages
 
 
-def _summarize_sample_taxonomy(sample_abundances, taxonomy_dict, level, min_abundance) -> Dict[str, float]:
+# How the values of the genomes in one taxon are combined: counts are summed, containment takes the largest.
+_AGGREGATORS: Dict[str, Callable[[float, float], float]] = {"sum": operator.add, "max": max}
+
+
+def _aggregator(aggregate: str) -> Callable[[float, float], float]:
+    if aggregate not in _AGGREGATORS:
+        raise ValidationError(f"Unknown aggregate '{aggregate}': use 'sum' or 'max'")
+    return _AGGREGATORS[aggregate]
+
+
+def _summarize_sample_taxonomy(
+    sample_abundances, taxonomy_dict, level, min_abundance, aggregate: str = "sum"
+) -> Dict[str, float]:
     """Aggregate one sample's abundances by taxon at `level`, bucketing unknowns."""
+    combine = _aggregator(aggregate)
     sample_summary: Dict[str, float] = {}
     for species, abundance in sample_abundances.items():
         if abundance < min_abundance:
             continue
         lineage = taxonomy_dict.get(species, {})
         taxon_name = lineage.get(level, f"Unclassified_{level}")
-        sample_summary[taxon_name] = sample_summary.get(taxon_name, 0) + abundance
+        sample_summary[taxon_name] = combine(sample_summary.get(taxon_name, 0), abundance)
     return sample_summary
 
 
@@ -458,6 +472,7 @@ def create_taxonomic_summary(
     taxonomy_data: pd.DataFrame,
     level: str = "genus",
     min_abundance: float = 0.001,
+    aggregate: str = "sum",
 ) -> pd.DataFrame:
     """
     Create taxonomic summary at specified level.
@@ -467,15 +482,19 @@ def create_taxonomic_summary(
         taxonomy_data: Taxonomy information with lineage
         level: Taxonomic level for summary (genus, family, order, etc.)
         min_abundance: Minimum abundance threshold
+        aggregate: "sum" (abundances) or "max" (containment) of the values in one taxon
 
     Returns:
         Sample x Taxon summary matrix
     """
+    _aggregator(aggregate)
     try:
         taxonomy_dict = _build_taxonomy_lineage_map(taxonomy_data)
 
         summary_data = [
-            _summarize_sample_taxonomy(abundance_data.loc[sample_name], taxonomy_dict, level, min_abundance)
+            _summarize_sample_taxonomy(
+                abundance_data.loc[sample_name], taxonomy_dict, level, min_abundance, aggregate=aggregate
+            )
             for sample_name in abundance_data.index
         ]
 
@@ -496,6 +515,7 @@ def analyze_taxonomic_composition(
     levels: List[str] = ["phylum", "class", "order", "family", "genus"],
     output_dir: Optional[Union[str, Path]] = None,
     min_abundance: float = 0.001,
+    aggregate: str = "sum",
 ) -> Dict[str, pd.DataFrame]:
     """
     Analyze taxonomic composition at multiple levels.
@@ -506,6 +526,7 @@ def analyze_taxonomic_composition(
         levels: List of taxonomic levels to analyze
         output_dir: Directory to save results
         min_abundance: Abundances below this value are left out of each summary
+        aggregate: "sum" (abundances) or "max" (containment) of the values in one taxon
 
     Returns:
         Dictionary of summary matrices for each level
@@ -515,7 +536,9 @@ def analyze_taxonomic_composition(
 
         for level in levels:
             logger.info(f"Creating taxonomic summary at {level} level")
-            summary_df = create_taxonomic_summary(abundance_data, taxonomy_data, level, min_abundance)
+            summary_df = create_taxonomic_summary(
+                abundance_data, taxonomy_data, level, min_abundance, aggregate=aggregate
+            )
             results[level] = summary_df
 
             if output_dir:
@@ -526,7 +549,7 @@ def analyze_taxonomic_composition(
 
         return results
 
-    except ProcessingError:
+    except (ProcessingError, ValidationError):
         raise
     except Exception as e:
         raise ProcessingError(f"Failed to analyze taxonomic composition: {e}")

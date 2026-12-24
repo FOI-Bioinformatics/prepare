@@ -14,7 +14,7 @@ from prepare.core.exceptions import ConfigurationError, PrepareError, Validation
 from prepare.core.optional import require
 from prepare.core.settings import require_email, setting_for
 from prepare.data.file_io import open_atomic, write_csv
-from prepare.data.defaults import read_matrix, read_records, read_table
+from prepare.data.defaults import is_containment_table, read_matrix, read_records, read_table
 from prepare.data.taxonomy import (
     validate_taxonomic_assignments,
     analyze_taxonomic_composition,
@@ -413,6 +413,11 @@ class TaxonomicSummaryCommand(BaseCommand):
             logger.info("Loading taxonomy data...")
             taxonomy_df = read_records(args.taxonomy_file)
 
+            aggregate = "sum"
+            if is_containment_table(args.abundance_file):
+                aggregate = "max"
+                logger.info("Containment table: each taxon takes the largest containment of its genomes")
+
             # Create taxonomic summaries
             logger.info("Creating taxonomic summaries...")
             summaries = analyze_taxonomic_composition(
@@ -421,6 +426,7 @@ class TaxonomicSummaryCommand(BaseCommand):
                 levels=args.levels,
                 output_dir=args.output_dir,
                 min_abundance=args.min_abundance,
+                aggregate=aggregate,
             )
 
             # Print summary statistics

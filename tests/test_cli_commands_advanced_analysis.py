@@ -702,7 +702,12 @@ class TestTaxonomicSummaryCommand:
 
         assert result == 0
         mock_analyze.assert_called_once_with(
-            mock_abundance_df, mock_taxonomy_df, levels=["phylum", "genus"], output_dir="summaries", min_abundance=0.001
+            mock_abundance_df,
+            mock_taxonomy_df,
+            levels=["phylum", "genus"],
+            output_dir="summaries",
+            min_abundance=0.001,
+            aggregate="sum",
         )
         out = capsys.readouterr().out
         assert "Taxonomic Summary Results:" in out
@@ -901,7 +906,7 @@ class TestTaxonomicSummaryWithEnrichMap:
         )
         assert TaxonomicSummaryCommand().execute(args) == 0
         out = (tmp_path / "out" / "taxonomy_summary_genus.csv").read_text().splitlines()
-        assert out[0].startswith(",Wolbachia")
+        assert out == [",Wolbachia", "S1,0.9", "S2,0.7"]
 
 
 if __name__ == "__main__":

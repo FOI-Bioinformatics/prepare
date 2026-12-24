@@ -12,6 +12,9 @@ All notable changes to PREPARE are documented in this file. Dates are in YYYY-MM
   plots still accept the table.
 - `sourmash scripts prepare_diversity` reads its tables as `diversity_analysis` does: `.txt` and `.tsv`
   files as tab-separated, and non-numeric columns of the abundance table left out.
+- `taxonomic_summary` gives each taxon of a parsed containment table the largest containment of its genomes,
+  where it added them before. Containments of related genomes overlap, so their sum is not interpretable.
+  An abundance table is still summed.
 
 ### Fixed
 
