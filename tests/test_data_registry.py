@@ -533,7 +533,7 @@ class TestRecords:
                 "n90": 400,
                 "gc": 0.512,
                 "contigs_ge_1kb": 2,
-                "genome_fraction_estimate": 0.75,
+                "assembly_length_ratio": 0.75,
                 "reads_mapped": 90,
                 "mapping_rate": 0.9,
                 "mean_depth_estimate": 12.3,
@@ -549,7 +549,7 @@ class TestRecords:
         assert assembly["n90"] == 400
         assert assembly["gc"] == 0.512
         assert assembly["contigs_ge_1kb"] == 2
-        assert assembly["genome_fraction_estimate"] == 0.75
+        assert assembly["assembly_length_ratio"] == 0.75
         assert assembly["reads_mapped"] == 90
         assert assembly["mapping_rate"] == 0.9
         assert assembly["mean_depth_estimate"] == 12.3

@@ -47,7 +47,7 @@ RESULTS_COLUMNS = [
     "contigs",
     "total_bp",
     "n50",
-    "genome_fraction_estimate",
+    "assembly_length_ratio",
     "assembly_mapping_rate",
     "download_seconds",
     "extraction_seconds",
@@ -192,7 +192,8 @@ def _row(
         "contigs": assembly.get("contigs"),
         "total_bp": assembly.get("total_bp"),
         "n50": assembly.get("n50"),
-        "genome_fraction_estimate": assembly.get("genome_fraction_estimate"),
+        # Registries written before 0.16.0 hold the figure under its former name.
+        "assembly_length_ratio": assembly.get("assembly_length_ratio", assembly.get("genome_fraction_estimate")),
         "assembly_mapping_rate": assembly.get("mapping_rate"),
         # One field, read straight from the registry dict (see rb.raw) rather than cached per accession.
         "download_seconds": rb.raw(registry, accession, "download", "seconds"),

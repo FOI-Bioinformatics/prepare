@@ -1252,7 +1252,8 @@ class TestExtractTargetReadsCommand:
         assert assembly["reads_mapped"] == 7
         assert assembly["mapping_rate"] is not None
         assert "mean_depth_estimate" in assembly
-        assert "genome_fraction_estimate" in assembly
+        assert assembly["assembly_length_ratio"] is not None
+        assert "genome_fraction_estimate" not in assembly
         assert "n90" in assembly and "gc" in assembly and "contigs_ge_1kb" in assembly
 
     @patch("prepare.data.read_extraction.SecureSubprocess.run_secure")

@@ -15,6 +15,9 @@ All notable changes to PREPARE are documented in this file. Dates are in YYYY-MM
 - `taxonomic_summary` gives each taxon of a parsed containment table the largest containment of its genomes,
   where it added them before. Containments of related genomes overlap, so their sum is not interpretable.
   An abundance table is still summed.
+- The `results_table` column and assembly statistic `genome_fraction_estimate` is renamed to
+  `assembly_length_ratio`: total contig length divided by the reference length, which counts every contig
+  and can exceed 1. The value is unchanged, and registries holding the old key are still read.
 
 ### Fixed
 

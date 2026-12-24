@@ -1,5 +1,8 @@
 """Tests for the consolidated per-accession, per-genome results table."""
 
+import shutil
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
@@ -18,7 +21,7 @@ def _registry(tmp_path):
     reg.record_metadata(r, "SRR1", tmp_path / "metadata" / "SRR1.xml", {"run_size": "4000", "run_total_spots": "1000"})
     coverage = {"breadth": 0.8, "mean_depth": 12.5, "coverage_tsv": tmp_path / "targeted" / "cov.tsv"}
     reg.record_extraction(r, "SRR1", "GCF_A", [], 250, False, {}, coverage=coverage)
-    stats = {"contigs": 12, "total_bp": 90000, "n50": 8000, "genome_fraction_estimate": 0.7, "mapping_rate": 0.95}
+    stats = {"contigs": 12, "total_bp": 90000, "n50": 8000, "assembly_length_ratio": 0.7, "mapping_rate": 0.95}
     reg.record_assembly(r, "SRR1", "GCF_A", tmp_path / "targeted" / "SRR1" / "GCF_A_assembly", stats, "v1", {})
     return r
 
@@ -48,7 +51,7 @@ def test_columns_in_stated_order():
         "contigs",
         "total_bp",
         "n50",
-        "genome_fraction_estimate",
+        "assembly_length_ratio",
         "assembly_mapping_rate",
         "download_seconds",
         "extraction_seconds",
@@ -104,11 +107,23 @@ def test_row_fields_come_from_registry(tmp_path):
     assert row["mapping_rate_to_reference"] == pytest.approx(0.25)
     assert row["breadth"] == 0.8 and row["mean_depth"] == 12.5
     assert (row["contigs"], row["total_bp"], row["n50"]) == (12, 90000, 8000)
-    assert row["genome_fraction_estimate"] == 0.7 and row["assembly_mapping_rate"] == 0.95
+    assert row["assembly_length_ratio"] == 0.7 and row["assembly_mapping_rate"] == 0.95
     excluded = rows[("SRR2", "GCF_A")]
     assert excluded["selected"] is False and excluded["excluded"] is True
     assert excluded["exclusion_reason"] == "16S amplicon"
     assert excluded["download_state"] is None and excluded["mapped_reads"] is None
+
+
+def test_column_list_drops_the_genome_fraction_name():
+    assert "assembly_length_ratio" in RESULTS_COLUMNS
+    assert "genome_fraction_estimate" not in RESULTS_COLUMNS
+
+
+def test_older_registry_fills_assembly_length_ratio_from_the_legacy_key(tmp_path):
+    target = tmp_path / reg.REGISTRY_FILENAME
+    shutil.copy(Path(__file__).parent / "fixtures" / "registry_v0.4.0.json", target)
+    rows = _by_pair(results_rows(reg.load_registry(target)))
+    assert rows[("SRR0000001", "GCF_000001")]["assembly_length_ratio"] == 0.8
 
 
 def test_download_verdict_comes_from_the_registry(tmp_path):
@@ -345,7 +360,7 @@ def _reference_row(r, accession, genome_id, containment):
         "contigs": assembly.get("contigs"),
         "total_bp": assembly.get("total_bp"),
         "n50": assembly.get("n50"),
-        "genome_fraction_estimate": assembly.get("genome_fraction_estimate"),
+        "assembly_length_ratio": assembly.get("assembly_length_ratio"),
         "assembly_mapping_rate": assembly.get("mapping_rate"),
         "download_seconds": download.seconds if download is not None else None,
         "extraction_seconds": extraction.seconds,

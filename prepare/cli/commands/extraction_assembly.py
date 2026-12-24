@@ -136,7 +136,7 @@ def _assembly_stats(
     """Contig statistics of ``out_dir``, with the read coverage of the contigs unless ``--no-coverage``."""
     contigs_path = out_dir / "final.contigs.fa"
     stats: Dict[str, Any] = dict(summarise_contigs(contigs_path))
-    stats["genome_fraction_estimate"] = (stats["total_bp"] / run.genome_length) if run.genome_length else None
+    stats["assembly_length_ratio"] = (stats["total_bp"] / run.genome_length) if run.genome_length else None
     if not args.no_coverage:
         stats.update(
             assembly_coverage(contigs_path, reads, args.preset, run.threads, out_dir, mapped_reads=mapped_records)

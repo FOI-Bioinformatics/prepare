@@ -546,7 +546,7 @@ def record_assembly(
 
     ``stats`` is recorded in full (contig-level metrics such as N90, GC content and
     contigs_ge_1kb, and read-mapping metrics such as reads_mapped, mapping_rate,
-    mean_depth_estimate and genome_fraction_estimate, when the caller computed them), so a
+    mean_depth_estimate and assembly_length_ratio, when the caller computed them), so a
     caller need not enumerate every field this function knows about. The four keys every
     caller has always been able to rely on (``contigs``, ``total_bp``, ``n50``, ``largest``)
     are still guaranteed present as ints, defaulting to 0 when ``stats`` omits them.
